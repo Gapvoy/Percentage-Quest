@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Percentage Quest — Battle Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-sky: #1a0a2e;
+  --bg-ground: #0d1f0d;
+  --surface: rgba(0,0,10,0.85);
+  --border: #3a3a5c;
+  --border-glow: #5a5aff;
+  --text: #e8e8ff;
+  --muted: #7878aa;
+  --gold: #ffd700;
+  --hp-red: #ff3333;
+  --hp-empty: #331111;
+  --green: #44ff44;
+  --blue: #44aaff;
+  --pink: #ff66cc;
+  --yellow: #ffdd00;
+  --white: #ffffff;
+  --dmg-red: #ff4444;
+  --heal-green: #44ff88;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; image-rendering: pixelated; }
+
+body {
+  font-family: 'Press Start 2P', monospace;
+  background: var(--bg-sky);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ===== STARFIELD ===== */
+.stars {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(1px 1px at 10% 15%, #fff 0%, transparent 100%),
+    radial-gradient(1px 1px at 25% 40%, #aaf 0%, transparent 100%),
+    radial-gradient(1px 1px at 50% 10%, #fff 0%, transparent 100%),
+    radial-gradient(1px 1px at 70% 30%, #ffa 0%, transparent 100%),
+    radial-gradient(1px 1px at 85% 20%, #fff 0%, transparent 100%),
+    radial-gradient(1px 1px at 15% 70%, #fff 0%, transparent 100%),
+    radial-gradient(1px 1px at 35% 80%, #aaf 0%, transparent 100%),
+    radial-gradient(1px 1px at 60% 65%, #fff 0%, transparent 100%),
+    radial-gradient(1px 1px at 90% 75%, #ffa 0%, transparent 100%),
+    radial-gradient(1px 1px at 5%  50%, #fff 0%, transparent 100%),
+    radial-gradient(2px 2px at 45% 55%, #fff8 0%, transparent 100%),
+    radial-gradient(2px 2px at 80% 85%, #fff8 0%, transparent 100%);
+}
+
+/* ===== SCREENS ===== */
+.screen {
+  position: fixed; inset: 0;
+  visibility: hidden; pointer-events: none;
+  opacity: 0; z-index: 10;
+  overflow-y: auto;
+  transition: opacity 0.25s ease;
+}
+.screen.active {
+  position: relative; inset: auto;
+  visibility: visible; pointer-events: auto;
+  opacity: 1;
+}
+
+/* ===== LANDING ===== */
+#screen-landing {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 2rem 1rem;
+}
+.game-title {
+  font-size: clamp(1.2rem, 4vw, 2rem);
+  color: var(--gold);
+  text-align: center;
+  text-shadow: 0 0 20px #ffaa00, 0 0 40px #ff6600;
+  margin-bottom: 0.4rem;
+  letter-spacing: 2px;
+  animation: titlePulse 2s ease-in-out infinite;
+}
+.game-subtitle {
+  font-family: 'VT323', monospace;
+  font-size: 1.5rem;
+  color: var(--blue);
+  text-align: center;
+  margin-bottom: 2.5rem;
+  letter-spacing: 3px;
+}
+@keyframes titlePulse {
+  0%,100% { text-shadow: 0 0 20px #ffaa00, 0 0 40px #ff6600; }
+  50% { text-shadow: 0 0 30px #ffcc00, 0 0 60px #ff9900, 0 0 80px #ffaa00; }
+}
+
+.pixel-box {
+  background: var(--surface);
+  border: 3px solid var(--border);
+  box-shadow: inset 0 0 0 1px #000, 4px 4px 0 #000;
+  padding: 1.5rem;
+  width: 100%; max-width: 480px;
+  margin-bottom: 1.25rem;
+}
+.pixel-box-title {
+  font-size: 0.6rem;
+  color: var(--gold);
+  letter-spacing: 2px;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+.px-input-group { margin-bottom: 1rem; }
+.px-input-group label {
+  display: block;
+  font-size: 0.5rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-bottom: 0.4rem;
+}
+.px-input-group input {
+  width: 100%;
+  background: #000015;
+  border: 2px solid var(--border);
+  color: var(--green);
+  font-family: 'VT323', monospace;
+  font-size: 1.2rem;
+  padding: 0.5rem 0.7rem;
+  outline: none;
+  caret-color: var(--green);
+}
+.px-input-group input:focus { border-color: var(--green); }
+.px-input-group input::placeholder { color: #334; }
+
+.mode-grid {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 8px;
+}
+.mode-btn {
+  background: #000010;
+  border: 2px solid var(--border);
+  color: var(--text);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.5rem;
+  padding: 0.8rem 0.3rem;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.1s;
+  line-height: 1.8;
+}
+.mode-btn:hover { background: #0a0a30; }
+.mode-btn .m-icon { font-size: 1.5rem; display: block; margin-bottom: 0.4rem; }
+.mode-btn .m-sub { color: var(--muted); font-size: 0.4rem; margin-top: 0.3rem; display: block; }
+.mode-btn.sel-noob { border-color: var(--green); color: var(--green); background: #001500; }
+.mode-btn.sel-veteran { border-color: var(--blue); color: var(--blue); background: #000a1a; }
+.mode-btn.sel-hardcore { border-color: var(--pink); color: var(--pink); background: #1a0015; }
+
+.start-btn {
+  display: block; width: 100%; max-width: 480px;
+  background: #000020;
+  border: 3px solid var(--gold);
+  box-shadow: 4px 4px 0 #000;
+  color: var(--gold);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.7rem;
+  padding: 1rem;
+  cursor: pointer;
+  letter-spacing: 2px;
+  transition: all 0.1s;
+  animation: btnBlink 1s step-end infinite;
+}
+.start-btn:disabled { border-color: var(--border); color: var(--muted); animation: none; cursor: not-allowed; }
+.start-btn:not(:disabled):hover { background: #001030; transform: translate(-2px,-2px); box-shadow: 6px 6px 0 #000; }
+@keyframes btnBlink {
+  0%,100%{opacity:1} 50%{opacity:0.6}
+}
+
+/* ===== BATTLE SCENE ===== */
+#screen-quiz { min-height: 100vh; padding-bottom: 1rem; }
+
+.battle-stage {
+  width: 100%;
+  height: clamp(180px, 28vw, 280px);
+  position: relative;
+  overflow: hidden;
+  border-bottom: 4px solid #223322;
+}
+
+/* Sky */
+.battle-sky {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, #050015 0%, #1a0a3e 50%, #0d1a0d 70%, #0d2a0d 100%);
+}
+
+/* Ground tiles */
+.battle-ground {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 40%;
+  background: repeating-linear-gradient(
+    90deg,
+    #0d1f0d 0px, #0d1f0d 32px,
+    #0a1a0a 32px, #0a1a0a 64px
+  );
+  border-top: 3px solid #1a3a1a;
+}
+.battle-ground::before {
+  content:'';
+  position:absolute; top:-3px; left:0; right:0; height:3px;
+  background: repeating-linear-gradient(90deg,#2a5a2a 0,#2a5a2a 8px,transparent 8px,transparent 16px);
+}
+
+/* Mountains */
+.mountains {
+  position: absolute; bottom: 40%; left: 0; right: 0;
+}
+.mountains svg { width: 100%; height: 80px; display: block; }
+
+/* HP Row */
+.hp-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.4rem 0.75rem;
+  background: #000010;
+  border-bottom: 2px solid var(--border);
+}
+.hearts { display: flex; gap: 4px; }
+.heart {
+  width: 20px; height: 20px;
+  transition: transform 0.2s;
+}
+.heart svg { width: 100%; height: 100%; }
+.heart.lost { filter: grayscale(1) brightness(0.3); transform: scale(0.8); }
+.heart.shake-heart { animation: heartShake 0.3s ease; }
+@keyframes heartShake {
+  0%,100%{transform:scale(1)} 30%{transform:scale(1.4) rotate(-15deg)} 60%{transform:scale(0.7) rotate(10deg)}
+}
+
+.level-indicator {
+  font-size: 0.45rem;
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+.score-indicator { font-size: 0.45rem; color: var(--green); letter-spacing: 1px; }
+
+/* HERO sprite (CSS pixel art) */
+.hero-sprite {
+  position: absolute;
+  bottom: 38%;
+  left: 8%;
+  width: 56px; height: 80px;
+  transform-origin: bottom center;
+}
+.hero-sprite svg { width: 100%; height: 100%; }
+
+/* ENEMY sprite */
+.enemy-wrapper {
+  position: absolute;
+  bottom: 38%;
+  right: 8%;
+  display: flex; flex-direction: column; align-items: center;
+}
+.enemy-sprite {
+  width: clamp(60px,10vw,90px);
+  height: clamp(60px,10vw,90px);
+  transform-origin: bottom center;
+}
+.enemy-sprite svg { width: 100%; height: 100%; }
+.enemy-name-tag {
+  font-family: 'VT323', monospace;
+  font-size: clamp(0.9rem,2vw,1.1rem);
+  color: var(--pink);
+  text-align: center;
+  margin-top: 2px;
+}
+
+/* Animations */
+@keyframes heroIdle {
+  0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)}
+}
+@keyframes enemyFloat {
+  0%,100%{transform:translateY(0) scaleX(-1)} 50%{transform:translateY(-5px) scaleX(-1)}
+}
+@keyframes heroAttack {
+  0%{transform:translateX(0)}
+  25%{transform:translateX(60px) scaleX(1.2)}
+  50%{transform:translateX(80px)}
+  75%{transform:translateX(40px)}
+  100%{transform:translateX(0)}
+}
+@keyframes enemyHit {
+  0%,100%{transform:scaleX(-1) translateX(0) opacity(1)}
+  20%{transform:scaleX(-1) translateX(12px) brightness(3)}
+  40%{transform:scaleX(-1) translateX(-8px)}
+  60%{transform:scaleX(-1) translateX(6px)}
+  80%{transform:scaleX(-1) translateX(-4px)}
+}
+@keyframes enemyDie {
+  0%{transform:scaleX(-1) translateY(0); opacity:1; filter:brightness(1)}
+  40%{transform:scaleX(-1) translateY(-20px) rotate(15deg); filter:brightness(5) saturate(0)}
+  70%{transform:scaleX(-1) translateY(-10px) rotate(-10deg); opacity:0.4; filter:brightness(2) saturate(0)}
+  100%{transform:scaleX(-1) translateY(20px); opacity:0; filter:brightness(0)}
+}
+@keyframes enemyAttack {
+  0%{transform:scaleX(-1) translateX(0)}
+  30%{transform:scaleX(-1) translateX(-60px)}
+  60%{transform:scaleX(-1) translateX(-40px)}
+  100%{transform:scaleX(-1) translateX(0)}
+}
+@keyframes heroHurt {
+  0%,100%{filter:brightness(1)}
+  25%{filter:brightness(5) saturate(0) hue-rotate(0deg); transform:translateX(-8px)}
+  50%{filter:brightness(1) hue-rotate(180deg); transform:translateX(8px)}
+  75%{filter:brightness(3) saturate(0); transform:translateX(-4px)}
+}
+@keyframes newEnemy {
+  0%{transform:scaleX(-1) translateX(60px); opacity:0}
+  100%{transform:scaleX(-1) translateX(0); opacity:1}
+}
+.hero-idle { animation: heroIdle 1.2s ease-in-out infinite; }
+.enemy-float { animation: enemyFloat 1.4s ease-in-out infinite; }
+.hero-attacking { animation: heroAttack 0.5s ease forwards; }
+.enemy-hitting { animation: enemyHit 0.4s ease forwards; }
+.enemy-dying { animation: enemyDie 0.7s ease forwards; }
+.enemy-attacking { animation: enemyAttack 0.5s ease forwards; }
+.hero-hurting { animation: heroHurt 0.5s ease forwards; }
+.enemy-entering { animation: newEnemy 0.4s ease forwards; }
+
+/* Slash effect */
+.slash-fx {
+  position: absolute;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  font-family: 'VT323', monospace;
+  font-size: 2rem;
+  font-weight: bold;
+  text-shadow: 0 0 10px currentColor;
+  transition: none;
+}
+.slash-fx.show {
+  animation: slashAnim 0.5s ease forwards;
+}
+@keyframes slashAnim {
+  0%{opacity:0;transform:scale(0.5) rotate(-20deg)}
+  30%{opacity:1;transform:scale(1.4) rotate(5deg)}
+  60%{opacity:0.8;transform:scale(1.2) rotate(-5deg)}
+  100%{opacity:0;transform:scale(0.8) rotate(10deg)}
+}
+
+/* Floating damage numbers */
+.dmg-float {
+  position: absolute;
+  pointer-events: none;
+  z-index: 25;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.8rem;
+  font-weight: bold;
+  text-shadow: 2px 2px 0 #000;
+  animation: floatUp 0.9s ease forwards;
+}
+@keyframes floatUp {
+  0%{opacity:1;transform:translateY(0) scale(1)}
+  40%{opacity:1;transform:translateY(-30px) scale(1.3)}
+  100%{opacity:0;transform:translateY(-60px) scale(0.8)}
+}
+
+/* Message box (FF6 style) */
+.battle-msgbox {
+  background: #000010;
+  border: 3px solid var(--border);
+  border-top: 3px solid #5a5aaa;
+  box-shadow: inset 0 0 0 1px #000a, 4px 4px 0 #000;
+  padding: 0.6rem 0.9rem;
+  min-height: 3.5rem;
+  margin: 0.5rem 0.5rem 0;
+  position: relative;
+  font-family: 'VT323', monospace;
+  font-size: clamp(1rem, 3vw, 1.3rem);
+  color: var(--text);
+  line-height: 1.5;
+}
+.msgbox-cursor {
+  display: inline-block;
+  width: 8px; height: 12px;
+  background: var(--text);
+  margin-left: 4px;
+  vertical-align: middle;
+  animation: cursorBlink 0.6s step-end infinite;
+}
+@keyframes cursorBlink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* Streak pips */
+.streak-section {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.streak-pips { display: flex; gap: 6px; align-items: center; }
+.streak-pip {
+  width: 14px; height: 14px;
+  border: 2px solid var(--border);
+  background: #000;
+  transition: all 0.2s;
+}
+.streak-pip.lit { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 6px var(--gold); }
+.streak-label { font-size: 0.4rem; color: var(--muted); }
+.level-info-badge {
+  font-size: 0.4rem;
+  padding: 3px 6px;
+  border: 1px solid;
+}
+.badge-l1{border-color:var(--green);color:var(--green);}
+.badge-l2{border-color:var(--blue);color:var(--blue);}
+.badge-l3{border-color:var(--gold);color:var(--gold);}
+.badge-l4{border-color:var(--pink);color:var(--pink);}
+.badge-l5{border-color:#cc88ff;color:#cc88ff;}
+
+/* Question panel */
+.question-panel {
+  background: #00001a;
+  border: 2px solid var(--border);
+  margin: 0.5rem;
+  padding: 0.75rem;
+}
+.q-label { font-size: 0.45rem; color: var(--muted); margin-bottom: 0.5rem; letter-spacing: 1px; }
+.q-text {
+  font-family: 'VT323', monospace;
+  font-size: clamp(1.1rem, 3.5vw, 1.4rem);
+  color: var(--text);
+  line-height: 1.5;
+  margin-bottom: 0.75rem;
+}
+
+/* Options */
+.options-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+}
+.opt-btn {
+  background: #000018;
+  border: 2px solid var(--border);
+  color: var(--text);
+  font-family: 'VT323', monospace;
+  font-size: clamp(1rem, 3vw, 1.2rem);
+  padding: 0.5rem 0.6rem;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.1s;
+  line-height: 1.3;
+  position: relative;
+}
+.opt-btn::before { content: '▷ '; color: var(--muted); }
+.opt-btn:hover:not(:disabled) { background: #0a0a30; border-color: var(--blue); color: var(--blue); }
+.opt-btn:hover:not(:disabled)::before { color: var(--blue); }
+.opt-btn.correct { border-color: var(--green); color: var(--green); background: #001500; }
+.opt-btn.correct::before { content: '★ '; color: var(--green); }
+.opt-btn.wrong { border-color: var(--hp-red); color: var(--hp-red); background: #150000; }
+.opt-btn.wrong::before { content: '✗ '; color: var(--hp-red); }
+.opt-btn:disabled { cursor: default; }
+
+/* Feedback */
+.feedback-panel {
+  margin: 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid;
+  font-family: 'VT323', monospace;
+  font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+  display: none;
+  line-height: 1.5;
+}
+.feedback-panel.show { display: block; }
+.feedback-panel.ok { border-color: var(--green); color: var(--green); background: #001500; }
+.feedback-panel.bad { border-color: var(--hp-red); color: #ffaaaa; background: #150000; }
+.fb-title { font-family: 'Press Start 2P', monospace; font-size: 0.5rem; margin-bottom: 0.3rem; }
+
+/* Next button */
+.next-btn {
+  display: none;
+  background: #000020;
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.5rem;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  width: calc(100% - 1rem);
+  margin: 0.5rem;
+  letter-spacing: 1px;
+  box-shadow: 3px 3px 0 #000;
+  animation: btnBlink 0.8s step-end infinite;
+}
+.next-btn:hover { background: #000a30; transform: translate(-1px,-1px); box-shadow: 4px 4px 0 #000; }
+
+/* ===== LEVEL UP ===== */
+#screen-levelup {
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 2rem 1rem; text-align: center;
+}
+.lu-big { font-size: clamp(1.5rem, 5vw, 2.5rem); color: var(--gold); text-shadow: 0 0 20px var(--gold); margin-bottom: 0.5rem; }
+.lu-icon { font-size: 4rem; margin-bottom: 1rem; display: block; animation: luBounce 0.6s ease infinite alternate; }
+@keyframes luBounce { from{transform:translateY(0)} to{transform:translateY(-12px)} }
+.lu-sub { font-family: 'VT323', monospace; font-size: 1.4rem; color: var(--blue); margin-bottom: 1.5rem; }
+.pass-alert {
+  background: #001500; border: 2px solid var(--green);
+  padding: 0.75rem 1rem; color: var(--green);
+  font-family: 'VT323', monospace; font-size: 1.1rem;
+  max-width: 400px; margin: 0 auto 1.5rem; display: none;
+}
+.lu-btn {
+  background: #000020; border: 3px solid var(--gold); color: var(--gold);
+  font-family: 'Press Start 2P', monospace; font-size: 0.6rem;
+  padding: 0.8rem 2rem; cursor: pointer; box-shadow: 4px 4px 0 #000;
+  margin: 0.4rem; transition: all 0.1s; letter-spacing: 1px;
+}
+.lu-btn:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 #000; }
+.lu-btn-sec { border-color: var(--muted); color: var(--muted); }
+
+/* ===== GAME OVER ===== */
+#screen-gameover {
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 2rem 1rem; text-align: center;
+  background: radial-gradient(ellipse at center, #1a0000 0%, #000 70%);
+}
+.go-title {
+  font-size: clamp(2rem, 8vw, 4rem);
+  color: var(--hp-red);
+  text-shadow: 0 0 30px #ff0000, 0 0 60px #aa0000;
+  letter-spacing: 4px;
+  animation: goFlicker 0.15s step-end infinite;
+}
+@keyframes goFlicker { 0%,100%{opacity:1} 50%{opacity:0.85} }
+.go-sub { font-family: 'VT323', monospace; font-size: 1.5rem; color: #ff6666; margin: 1rem 0 2rem; }
+.go-stats { font-family: 'VT323', monospace; font-size: 1.2rem; color: var(--muted); margin-bottom: 2rem; line-height: 2; }
+.go-btn {
+  background: #200000; border: 3px solid var(--hp-red); color: var(--hp-red);
+  font-family: 'Press Start 2P', monospace; font-size: 0.6rem;
+  padding: 0.8rem 1.5rem; cursor: pointer; box-shadow: 4px 4px 0 #000;
+  margin: 0.4rem; transition: all 0.1s; letter-spacing: 1px;
+  animation: btnBlink 0.8s step-end infinite;
+}
+.go-btn:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 #000; }
+
+/* ===== RESULTS ===== */
+#screen-results {
+  min-height: 100vh;
+  padding: 0;
+  display: flex; flex-direction: column; align-items: center;
+  background: linear-gradient(180deg,#0a0020 0%,#150030 40%,#0a1500 100%);
+  overflow: hidden;
+  position: relative;
+}
+
+/* Confetti canvas sits behind content */
+#confetti-canvas {
+  position: fixed; inset: 0; pointer-events: none; z-index: 1;
+}
+
+.res-content {
+  position: relative; z-index: 2;
+  width: 100%; max-width: 560px;
+  padding: 1.5rem 1rem 2rem;
+  display: flex; flex-direction: column; align-items: center;
+}
+
+/* ── Crown banner ── */
+.res-crown-banner {
+  font-size: clamp(1rem,3.5vw,1.5rem);
+  color: var(--gold);
+  text-shadow: 0 0 20px #ffaa00, 0 0 40px #ff6600;
+  text-align: center;
+  letter-spacing: 2px;
+  margin-bottom: 0.25rem;
+  animation: titlePulse 2s ease-in-out infinite;
+}
+.res-subtitle {
+  font-family: 'VT323', monospace;
+  font-size: 1.3rem; color: var(--blue);
+  letter-spacing: 3px; margin-bottom: 1.25rem;
+}
+
+/* ── Ceremony stage ── */
+.ceremony-stage {
+  width: 100%;
+  height: clamp(160px,35vw,240px);
+  position: relative;
+  background: linear-gradient(180deg,#1a0a3e 0%,#0d1a0d 65%,#0d2a0d 100%);
+  border: 3px solid var(--border);
+  box-shadow: inset 0 0 30px #00002a, 0 0 20px #ffaa0033;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+/* Throne room floor */
+.ceremony-floor {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 35%;
+  background: repeating-linear-gradient(
+    90deg, #1a1040 0px, #1a1040 24px, #150d38 24px, #150d38 48px
+  );
+  border-top: 3px solid #332266;
+}
+/* Pillars */
+.pillar {
+  position: absolute; bottom: 35%; width: 18px;
+  background: linear-gradient(90deg,#2a1a5a,#4a3a8a,#2a1a5a);
+  border: 1px solid #5a4aaa;
+}
+.pillar::before {
+  content:''; position:absolute; top:-10px; left:-4px; right:-4px; height:10px;
+  background:#4a3a8a; border:1px solid #5a4aaa;
+}
+.pillar::after {
+  content:''; position:absolute; bottom:-4px; left:-3px; right:-3px; height:4px;
+  background:#3a2a7a; border:1px solid #5a4aaa;
+}
+/* Torches */
+.torch {
+  position: absolute; bottom: 55%; width: 6px; height: 20px;
+  background: #6a5020;
+}
+.torch::after {
+  content:''; position:absolute; top:-8px; left:-3px; right:-3px; height:10px;
+  background: radial-gradient(ellipse,#ffdd00 0%,#ff8800 50%,transparent 100%);
+  animation: torchFlicker 0.2s step-end infinite;
+}
+@keyframes torchFlicker {
+  0%,100%{opacity:1;transform:scaleY(1) scaleX(1)}
+  25%{opacity:0.8;transform:scaleY(1.2) scaleX(0.9)}
+  50%{opacity:1;transform:scaleY(0.9) scaleX(1.1)}
+  75%{opacity:0.9;transform:scaleY(1.1) scaleX(0.8)}
+}
+/* Throne */
+.throne {
+  position: absolute; right: 6%; bottom: 35%;
+  width: clamp(44px,9vw,64px); height: clamp(60px,12vw,88px);
+}
+.throne svg { width:100%; height:100%; }
+
+/* King sprite */
+.king-sprite {
+  position: absolute; right: 8%; bottom: calc(35% + clamp(60px,12vw,88px) - 4px);
+  width: clamp(36px,7vw,54px); height: clamp(50px,10vw,74px);
+  transform-origin: bottom center;
+  animation: kingSit 0.01s ease forwards;
+}
+.king-sprite svg { width:100%; height:100%; }
+
+/* Hero ceremony sprite */
+.hero-cer-sprite {
+  position: absolute; left: 8%; bottom: 35%;
+  width: clamp(36px,7vw,52px); height: clamp(52px,10vw,74px);
+  transform-origin: bottom center;
+}
+.hero-cer-sprite svg { width:100%; height:100%; }
+
+/* Scroll/cert hand-off */
+.cert-scroll {
+  position: absolute;
+  bottom: calc(35% + clamp(20px,6vw,34px));
+  width: clamp(30px,6vw,44px); height: clamp(20px,4vw,30px);
+  animation: certHandOff 1.5s 0.8s ease forwards;
+  opacity: 0;
+}
+.cert-scroll svg { width:100%; height:100%; }
+@keyframes certHandOff {
+  0%{opacity:0;transform:translateX(0) rotate(0deg)}
+  30%{opacity:1;transform:translateX(-12px) rotate(-10deg)}
+  60%{opacity:1;transform:translateX(-20px) rotate(-5deg)}
+  100%{opacity:1;transform:translateX(-28px) rotate(0deg)}
+}
+/* Star sparkles */
+.sparkle {
+  position: absolute;
+  font-size: 1rem; pointer-events: none;
+  animation: sparklePop 1s ease forwards;
+  opacity:0;
+}
+@keyframes sparklePop {
+  0%{opacity:0;transform:scale(0) rotate(0deg)}
+  40%{opacity:1;transform:scale(1.4) rotate(20deg)}
+  70%{opacity:0.8;transform:scale(1.1) rotate(-10deg)}
+  100%{opacity:0;transform:scale(0.5) rotate(30deg) translateY(-30px)}
+}
+
+/* ── Identity card ── */
+.identity-card {
+  width: 100%;
+  background: #00001a;
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 16px #ffaa0044, inset 0 0 12px #0000aa22;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  position: relative;
+  overflow: hidden;
+}
+.identity-card::before {
+  content: '';
+  position: absolute; inset: 3px;
+  border: 1px solid #ffaa0044;
+  pointer-events: none;
+}
+.id-label {
+  font-size: 0.45rem; color: var(--muted); letter-spacing: 2px; margin-bottom: 0.6rem;
+}
+.id-name {
+  font-size: clamp(0.9rem,3vw,1.3rem); color: var(--gold);
+  text-shadow: 0 0 10px #ffaa00;
+  letter-spacing: 1px; margin-bottom: 0.5rem;
+}
+.id-mode-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+.id-mode-badge {
+  font-size: 0.45rem; padding: 3px 8px;
+  border: 2px solid; letter-spacing: 1px;
+}
+.id-mode-noob { border-color: var(--green); color: var(--green); }
+.id-mode-veteran { border-color: var(--blue); color: var(--blue); }
+.id-mode-hardcore { border-color: var(--pink); color: var(--pink); }
+.id-score-row {
+  display: flex; gap: 1rem; margin-top: 0.5rem;
+}
+.id-stat { text-align: center; }
+.id-stat-num { font-size: clamp(0.9rem,3vw,1.1rem); color: var(--gold); display: block; }
+.id-stat-label { font-size: 0.38rem; color: var(--muted); margin-top: 2px; display: block; }
+
+/* ── READY FOR SUBMISSION stamp ── */
+.submission-stamp {
+  width: 100%;
+  background: #001500;
+  border: 4px solid var(--green);
+  box-shadow: 0 0 20px #44ff4466, inset 0 0 10px #00220022;
+  padding: 1rem;
+  text-align: center;
+  margin-bottom: 1rem;
+  position: relative;
+  animation: stampAppear 0.4s 2s cubic-bezier(0.2,1.6,0.4,1) both;
+  transform-origin: center;
+}
+@keyframes stampAppear {
+  0%{transform:scale(2) rotate(-8deg);opacity:0}
+  60%{transform:scale(0.95) rotate(1deg);opacity:1}
+  100%{transform:scale(1) rotate(0deg);opacity:1}
+}
+.stamp-top { font-size: 0.45rem; color: #44ff8888; letter-spacing: 2px; margin-bottom: 0.4rem; }
+.stamp-main {
+  font-size: clamp(0.7rem,2.5vw,1rem);
+  color: var(--green);
+  text-shadow: 0 0 12px #44ff44;
+  letter-spacing: 2px;
+  animation: stampGlow 1.5s ease-in-out infinite;
+}
+@keyframes stampGlow {
+  0%,100%{text-shadow:0 0 10px #44ff44, 0 0 20px #00aa00}
+  50%{text-shadow:0 0 20px #88ff88, 0 0 40px #44ff44, 0 0 60px #00ff00}
+}
+.stamp-corner {
+  position: absolute; font-size: 1.2rem;
+  animation: cornerSpin 3s linear infinite;
+}
+@keyframes cornerSpin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+.stamp-tl { top: 6px; left: 8px; }
+.stamp-tr { top: 6px; right: 8px; }
+.stamp-bl { bottom: 6px; left: 8px; }
+.stamp-br { bottom: 6px; right: 8px; }
+
+/* ── Level breakdown ── */
+.res-breakdown { width: 100%; margin-bottom: 1rem; }
+.res-section-label { font-size: 0.4rem; color: var(--muted); letter-spacing: 2px; margin-bottom: 0.5rem; }
+.res-level-row {
+  background: #00001a; border: 2px solid var(--border);
+  padding: 0.5rem 0.75rem; margin-bottom: 5px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.rln { font-family: 'VT323', monospace; font-size: 1rem; }
+.rls { font-size: 0.38rem; text-align: right; }
+.rls.ok { color: var(--green); }
+.rls.bad { color: var(--hp-red); }
+.res-bar-wrap { width: 100%; height: 5px; background: #111; margin-top: 5px; }
+.res-bar-fill { height: 5px; transition: width 0.8s 2.5s ease; }
+
+.res-btn {
+  background: #000020; border: 3px solid var(--gold); color: var(--gold);
+  font-family: 'Press Start 2P', monospace; font-size: 0.55rem;
+  padding: 0.75rem 1.5rem; cursor: pointer; box-shadow: 4px 4px 0 #000;
+  margin: 0.3rem; letter-spacing: 1px; transition: all 0.1s;
+}
+.res-btn:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 #000; }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<!-- ===== LANDING ===== -->
+<div id="screen-landing" class="screen active">
+  <div class="game-title">PERCENTAGE QUEST</div>
+  <div class="game-subtitle">~ Battle Edition ~</div>
+
+  <div class="pixel-box">
+    <div class="pixel-box-title">► ENTER YOUR NAME</div>
+    <div class="px-input-group">
+      <label>NAME</label>
+      <input type="text" id="inp-name" placeholder="HERO" autocomplete="off" maxlength="16">
+    </div>
+    <div class="px-input-group" style="margin-bottom:0">
+      <label>EMAIL</label>
+      <input type="email" id="inp-email" placeholder="hero@world.com" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="pixel-box">
+    <div class="pixel-box-title">► SELECT MODE</div>
+    <div class="mode-grid">
+      <button class="mode-btn" data-mode="noob" onclick="selectMode('noob')">
+        <span class="m-icon">🌱</span>NOOB<span class="m-sub">Start L1</span>
+      </button>
+      <button class="mode-btn" data-mode="veteran" onclick="selectMode('veteran')">
+        <span class="m-icon">⚔️</span>VETERAN<span class="m-sub">Start L2</span>
+      </button>
+      <button class="mode-btn" data-mode="hardcore" onclick="selectMode('hardcore')">
+        <span class="m-icon">💀</span>HARDCORE<span class="m-sub">Start L3</span>
+      </button>
+    </div>
+  </div>
+
+  <button class="start-btn" id="start-btn" disabled onclick="startGame()">
+    ► PRESS START ◄
+  </button>
+</div>
+
+<!-- ===== QUIZ / BATTLE ===== -->
+<div id="screen-quiz" class="screen">
+  <!-- HP + Score row -->
+  <div class="hp-row">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="hearts" id="hearts-row">
+        <div class="heart" id="heart-0"><svg viewBox="0 0 16 16"><path d="M8 14s-6-4.35-6-8a4 4 0 0 1 6-3.46A4 4 0 0 1 14 6c0 3.65-6 8-6 8z" fill="#ff3333" stroke="#660000" stroke-width="1"/></svg></div>
+        <div class="heart" id="heart-1"><svg viewBox="0 0 16 16"><path d="M8 14s-6-4.35-6-8a4 4 0 0 1 6-3.46A4 4 0 0 1 14 6c0 3.65-6 8-6 8z" fill="#ff3333" stroke="#660000" stroke-width="1"/></svg></div>
+        <div class="heart" id="heart-2"><svg viewBox="0 0 16 16"><path d="M8 14s-6-4.35-6-8a4 4 0 0 1 6-3.46A4 4 0 0 1 14 6c0 3.65-6 8-6 8z" fill="#ff3333" stroke="#660000" stroke-width="1"/></svg></div>
+      </div>
+      <div class="level-indicator" id="level-indicator">LV.1 NOVICE</div>
+    </div>
+    <div class="score-indicator" id="score-indicator">SCORE: 0</div>
+  </div>
+
+  <!-- Battle Stage -->
+  <div class="battle-stage" id="battle-stage">
+    <div class="battle-sky"></div>
+    <!-- Mountains SVG -->
+    <div class="mountains">
+      <svg viewBox="0 0 800 80" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="0,80 80,10 160,80" fill="#1a1a3a"/>
+        <polygon points="120,80 220,5 320,80" fill="#221a3a"/>
+        <polygon points="280,80 380,15 480,80" fill="#1a1a3a"/>
+        <polygon points="450,80 560,8 670,80" fill="#221a3a"/>
+        <polygon points="620,80 720,12 800,80" fill="#1a1a3a"/>
+        <polygon points="0,80 60,30 120,80" fill="#2a2040" opacity="0.6"/>
+        <polygon points="600,80 680,20 780,80" fill="#2a2040" opacity="0.6"/>
+      </svg>
+    </div>
+    <div class="battle-ground"></div>
+
+    <!-- Hero -->
+    <div class="hero-sprite hero-idle" id="hero-sprite">
+      <svg viewBox="0 0 28 40" xmlns="http://www.w3.org/2000/svg">
+        <!-- cape -->
+        <rect x="6" y="18" width="10" height="14" fill="#cc2244" rx="1"/>
+        <!-- body -->
+        <rect x="8" y="14" width="12" height="14" fill="#4466cc" rx="1"/>
+        <!-- head -->
+        <rect x="9" y="4" width="10" height="10" fill="#ffcc88" rx="2"/>
+        <!-- hair -->
+        <rect x="8" y="3" width="12" height="4" fill="#885522" rx="1"/>
+        <rect x="7" y="5" width="3" height="5" fill="#885522" rx="1"/>
+        <!-- eyes -->
+        <rect x="11" y="7" width="2" height="2" fill="#222"/>
+        <rect x="15" y="7" width="2" height="2" fill="#222"/>
+        <!-- collar -->
+        <rect x="10" y="14" width="8" height="2" fill="#5577dd"/>
+        <!-- belt -->
+        <rect x="8" y="24" width="12" height="2" fill="#885522"/>
+        <!-- legs -->
+        <rect x="9" y="28" width="4" height="8" fill="#334488" rx="1"/>
+        <rect x="15" y="28" width="4" height="8" fill="#334488" rx="1"/>
+        <!-- boots -->
+        <rect x="8" y="34" width="5" height="4" fill="#554433" rx="1"/>
+        <rect x="15" y="34" width="5" height="4" fill="#554433" rx="1"/>
+        <!-- sword arm -->
+        <rect x="20" y="15" width="4" height="10" fill="#4466cc" rx="1"/>
+        <rect x="21" y="10" width="3" height="14" fill="#aaaacc" rx="1"/>
+        <rect x="19" y="16" width="7" height="2" fill="#887755"/>
+        <!-- shield arm -->
+        <rect x="4" y="15" width="4" height="8" fill="#4466cc" rx="1"/>
+        <rect x="2" y="14" width="5" height="10" fill="#3355aa" rx="2"/>
+        <rect x="3" y="18" width="3" height="3" fill="#6688cc"/>
+      </svg>
+    </div>
+
+    <!-- Enemy -->
+    <div class="enemy-wrapper" id="enemy-wrapper">
+      <div class="enemy-sprite enemy-float" id="enemy-sprite">
+        <!-- rendered dynamically -->
+      </div>
+      <div class="enemy-name-tag" id="enemy-name-tag"></div>
+    </div>
+
+    <!-- Slash FX -->
+    <div class="slash-fx" id="slash-fx"></div>
+    <!-- Damage float -->
+    <div class="dmg-float" id="dmg-float" style="display:none"></div>
+  </div>
+
+  <!-- Streak -->
+  <div class="streak-section">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="streak-label">COMBO:</div>
+      <div class="streak-pips" id="streak-pips">
+        <div class="streak-pip" id="sp0"></div>
+        <div class="streak-pip" id="sp1"></div>
+        <div class="streak-pip" id="sp2"></div>
+      </div>
+    </div>
+    <div class="level-info-badge" id="level-badge">L1 NOVICE</div>
+  </div>
+
+  <!-- Battle message box -->
+  <div class="battle-msgbox" id="battle-msgbox">
+    <span id="battle-msg-text"></span><span class="msgbox-cursor" id="msg-cursor" style="display:none"></span>
+  </div>
+
+  <!-- Question -->
+  <div class="question-panel">
+    <div class="q-label" id="q-label">QUESTION 1 — LEVEL 1</div>
+    <div class="q-text" id="q-text">Loading...</div>
+    <div class="options-grid" id="options-grid"></div>
+  </div>
+
+  <!-- Feedback -->
+  <div class="feedback-panel" id="feedback-panel">
+    <div class="fb-title" id="fb-title"></div>
+    <div id="fb-detail"></div>
+  </div>
+
+  <!-- Next button -->
+  <button class="next-btn" id="next-btn" onclick="nextAction()">▶ NEXT</button>
+</div>
+
+<!-- ===== LEVEL UP ===== -->
+<div id="screen-levelup" class="screen">
+  <span class="lu-icon" id="lu-icon">🏆</span>
+  <div class="lu-big" id="lu-big">LEVEL CLEAR!</div>
+  <div class="lu-sub" id="lu-sub">Advancing to Level 2...</div>
+  <div class="pass-alert" id="pass-alert">
+    ★ PASSING MARK ACHIEVED! ★<br>You cleared 3 levels!
+  </div>
+  <button class="lu-btn" id="lu-continue-btn" onclick="continueLevels()">▶ CONTINUE</button>
+  <button class="lu-btn lu-btn-sec" id="lu-end-btn" onclick="showResults()" style="display:none">▶ END QUEST</button>
+</div>
+
+<!-- ===== GAME OVER ===== -->
+<div id="screen-gameover" class="screen">
+  <div class="go-title">GAME OVER</div>
+  <div class="go-sub">You ran out of HP!</div>
+  <div class="go-stats" id="go-stats"></div>
+  <button class="go-btn" onclick="resetGame()">▶ TRY AGAIN</button>
+</div>
+
+<!-- ===== RESULTS ===== -->
+<div id="screen-results" class="screen">
+  <canvas id="confetti-canvas"></canvas>
+  <div class="res-content">
+
+    <div class="res-crown-banner" id="res-crown-banner">✦ QUEST COMPLETE ✦</div>
+    <div class="res-subtitle" id="res-subtitle">— CEREMONY OF HONOR —</div>
+
+    <!-- Pixel art ceremony scene -->
+    <div class="ceremony-stage" id="ceremony-stage">
+      <!-- Floor & pillars -->
+      <div class="ceremony-floor"></div>
+      <div class="pillar" id="pillar-l" style="left:12%;height:55%"></div>
+      <div class="pillar" id="pillar-r" style="right:12%;height:55%"></div>
+      <div class="torch" style="left:calc(12% + 20px);bottom:55%"></div>
+      <div class="torch" style="right:calc(12% + 20px);bottom:55%"></div>
+
+      <!-- Throne SVG -->
+      <div class="throne" id="throne-el">
+        <svg viewBox="0 0 40 55" xmlns="http://www.w3.org/2000/svg">
+          <!-- throne back -->
+          <rect x="4" y="4" width="32" height="36" fill="#2a1a5a" rx="2"/>
+          <rect x="6" y="6" width="28" height="32" fill="#3a2a7a" rx="1"/>
+          <!-- crown top pieces -->
+          <rect x="4" y="0" width="6" height="10" fill="#4a3a8a" rx="1"/>
+          <rect x="17" y="0" width="6" height="12" fill="#5a4a9a" rx="1"/>
+          <rect x="30" y="0" width="6" height="10" fill="#4a3a8a" rx="1"/>
+          <!-- jewels -->
+          <circle cx="20" cy="14" r="3" fill="#ff44aa"/>
+          <circle cx="12" cy="18" r="2" fill="#44aaff"/>
+          <circle cx="28" cy="18" r="2" fill="#44ff88"/>
+          <!-- seat -->
+          <rect x="2" y="36" width="36" height="8" fill="#2a1a5a" rx="2"/>
+          <rect x="4" y="38" width="32" height="5" fill="#3a2a7a" rx="1"/>
+          <!-- legs -->
+          <rect x="4" y="44" width="8" height="11" fill="#1a0a3a" rx="1"/>
+          <rect x="28" y="44" width="8" height="11" fill="#1a0a3a" rx="1"/>
+          <!-- armrests -->
+          <rect x="0" y="30" width="8" height="6" fill="#3a2a7a" rx="1"/>
+          <rect x="32" y="30" width="8" height="6" fill="#3a2a7a" rx="1"/>
+        </svg>
+      </div>
+
+      <!-- King sprite (pixel art, seated on throne) -->
+      <div class="king-sprite" id="king-sprite">
+        <svg viewBox="0 0 30 44" xmlns="http://www.w3.org/2000/svg">
+          <!-- robe -->
+          <rect x="5" y="20" width="20" height="18" fill="#8822aa" rx="1"/>
+          <rect x="7" y="22" width="16" height="14" fill="#aa44cc" rx="1"/>
+          <!-- body -->
+          <rect x="8" y="14" width="14" height="10" fill="#aa44cc" rx="1"/>
+          <!-- head -->
+          <rect x="9" y="4" width="12" height="12" fill="#ffcc88" rx="2"/>
+          <!-- beard -->
+          <rect x="9" y="13" width="12" height="5" fill="#eeeeee" rx="1"/>
+          <rect x="10" y="16" width="10" height="4" fill="#dddddd" rx="1"/>
+          <!-- eyes -->
+          <rect x="11" y="7" width="3" height="3" fill="#4444aa"/>
+          <rect x="16" y="7" width="3" height="3" fill="#4444aa"/>
+          <rect x="12" y="8" width="1" height="1" fill="#fff"/>
+          <rect x="17" y="8" width="1" height="1" fill="#fff"/>
+          <!-- crown -->
+          <rect x="7" y="1" width="16" height="6" fill="#ffcc00" rx="1"/>
+          <rect x="7" y="0" width="4" height="4" fill="#ffcc00" rx="1"/>
+          <rect x="13" y="0" width="4" height="5" fill="#ffdd00" rx="1"/>
+          <rect x="19" y="0" width="4" height="4" fill="#ffcc00" rx="1"/>
+          <circle cx="15" cy="1" r="1.5" fill="#ff4444"/>
+          <circle cx="9" cy="2" r="1" fill="#44aaff"/>
+          <circle cx="21" cy="2" r="1" fill="#44ff88"/>
+          <!-- arms -->
+          <rect x="2" y="20" width="5" height="10" fill="#aa44cc" rx="1"/>
+          <rect x="23" y="20" width="5" height="10" fill="#aa44cc" rx="1"/>
+          <!-- scepter (right hand) -->
+          <rect x="26" y="10" width="3" height="18" fill="#ccaa00" rx="1"/>
+          <circle cx="27.5" cy="9" r="3" fill="#ffdd44"/>
+          <circle cx="27.5" cy="9" r="1.5" fill="#ff4444"/>
+          <!-- legs (seated, hidden by robe mostly) -->
+          <rect x="9" y="36" width="5" height="6" fill="#6611aa" rx="1"/>
+          <rect x="16" y="36" width="5" height="6" fill="#6611aa" rx="1"/>
+        </svg>
+      </div>
+
+      <!-- Hero ceremony sprite (kneeling) -->
+      <div class="hero-cer-sprite" id="hero-cer-sprite">
+        <svg viewBox="0 0 28 44" xmlns="http://www.w3.org/2000/svg">
+          <!-- cape -->
+          <rect x="6" y="18" width="10" height="12" fill="#cc2244" rx="1"/>
+          <!-- body -->
+          <rect x="8" y="14" width="12" height="12" fill="#4466cc" rx="1"/>
+          <!-- head (bowing) -->
+          <rect x="8" y="6" width="10" height="10" fill="#ffcc88" rx="2"/>
+          <!-- hair -->
+          <rect x="7" y="5" width="12" height="4" fill="#885522" rx="1"/>
+          <!-- eyes closed (bowing) -->
+          <rect x="10" y="9" width="3" height="1" fill="#554422"/>
+          <rect x="15" y="9" width="3" height="1" fill="#554422"/>
+          <!-- one knee down -->
+          <rect x="8" y="26" width="5" height="10" fill="#334488" rx="1"/>
+          <rect x="16" y="30" width="5" height="6" fill="#334488" rx="1"/>
+          <!-- boots -->
+          <rect x="7" y="34" width="6" height="4" fill="#554433" rx="1"/>
+          <rect x="15" y="34" width="6" height="4" fill="#554433" rx="1"/>
+          <!-- arms extended up receiving scroll -->
+          <rect x="2" y="14" width="4" height="8" fill="#4466cc" rx="1"/>
+          <rect x="22" y="14" width="4" height="8" fill="#4466cc" rx="1"/>
+          <!-- hands up -->
+          <rect x="1" y="11" width="5" height="4" fill="#ffcc88" rx="1"/>
+          <rect x="22" y="11" width="5" height="4" fill="#ffcc88" rx="1"/>
+        </svg>
+      </div>
+
+      <!-- Certificate scroll between them -->
+      <div class="cert-scroll" id="cert-scroll" style="left:42%">
+        <svg viewBox="0 0 44 28" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="4" width="40" height="20" fill="#f5e6c0" rx="2"/>
+          <rect x="0" y="2" width="44" height="24" fill="none" stroke="#aa8833" stroke-width="2" rx="3"/>
+          <rect x="0" y="6" width="4" height="16" fill="#d4a030" rx="1"/>
+          <rect x="40" y="6" width="4" height="16" fill="#d4a030" rx="1"/>
+          <!-- lines of text on cert -->
+          <rect x="8" y="8" width="28" height="2" fill="#8a6020" rx="1" opacity="0.6"/>
+          <rect x="10" y="12" width="24" height="2" fill="#8a6020" rx="1" opacity="0.5"/>
+          <rect x="12" y="16" width="20" height="2" fill="#8a6020" rx="1" opacity="0.4"/>
+          <!-- seal -->
+          <circle cx="22" cy="12" r="5" fill="#cc2244" opacity="0.7"/>
+          <circle cx="22" cy="12" r="3" fill="#ff4466" opacity="0.9"/>
+        </svg>
+      </div>
+
+      <!-- Sparkle effects (injected by JS) -->
+    </div>
+
+    <!-- Identity card -->
+    <div class="identity-card">
+      <div class="id-label">► ADVENTURER RECORD</div>
+      <div class="id-name" id="id-name">HERO</div>
+      <div class="id-mode-row">
+        <div class="id-mode-badge" id="id-mode-badge">NOOB MODE</div>
+        <div style="font-family:'VT323',monospace;font-size:0.9rem;color:var(--muted)" id="id-levels-cleared"></div>
+      </div>
+      <div class="id-score-row">
+        <div class="id-stat"><span class="id-stat-num" id="id-score">0</span><span class="id-stat-label">SCORE</span></div>
+        <div class="id-stat"><span class="id-stat-num" id="id-correct">0</span><span class="id-stat-label">CORRECT</span></div>
+        <div class="id-stat"><span class="id-stat-num" id="id-hp">0</span><span class="id-stat-label">HP LEFT</span></div>
+      </div>
+    </div>
+
+    <!-- Submission stamp -->
+    <div class="submission-stamp" id="submission-stamp">
+      <span class="stamp-corner stamp-tl">★</span>
+      <span class="stamp-corner stamp-tr" style="animation-direction:reverse">★</span>
+      <span class="stamp-corner stamp-bl" style="animation-direction:reverse">★</span>
+      <span class="stamp-corner stamp-br">★</span>
+      <div class="stamp-top">✦ OFFICIAL RESULT ✦</div>
+      <div class="stamp-main">✔ READY FOR SUBMISSION</div>
+    </div>
+
+    <!-- Level breakdown -->
+    <div class="res-breakdown">
+      <div class="res-section-label">► LEVEL BREAKDOWN</div>
+      <div id="res-breakdown-rows"></div>
+    </div>
+
+    <button class="res-btn" onclick="resetGame()">▶ PLAY AGAIN</button>
+  </div>
+</div>
+
+<script>
+// ===== QUESTIONS =====
+const QUESTIONS = {
+  1:[
+    {q:"A shirt costs $40. Price increases 25%. New price?",opts:["$48","$50","$45","$52"],ans:1,exp:"25% of $40 = $10. New = $40 + $10 = $50."},
+    {q:"A book priced at $20 increases by 10%. New price?",opts:["$21","$22","$23","$24"],ans:1,exp:"10% of $20 = $2. New = $20 + $2 = $22."},
+    {q:"A phone costs $200. Price drops 20%. New price?",opts:["$150","$180","$160","$170"],ans:2,exp:"20% of $200 = $40. New = $200 − $40 = $160."},
+    {q:"A bag was $50 and increased by 50%. New price?",opts:["$70","$75","$80","$100"],ans:1,exp:"50% of $50 = $25. New = $50 + $25 = $75."},
+    {q:"A jacket costs $100. Price drops 15%. New price?",opts:["$85","$88","$90","$95"],ans:0,exp:"15% of $100 = $15. New = $100 − $15 = $85."},
+    {q:"A toy costs $80. Price increases 5%. New price?",opts:["$82","$83","$84","$85"],ans:2,exp:"5% of $80 = $4. New = $80 + $4 = $84."},
+    {q:"Milk was $2 and increased by 50%. New price?",opts:["$2.50","$3.00","$3.50","$4.00"],ans:1,exp:"50% of $2 = $1. New = $2 + $1 = $3."},
+    {q:"A lamp priced at $60 decreased by 10%. New price?",opts:["$50","$52","$54","$56"],ans:2,exp:"10% of $60 = $6. New = $60 − $6 = $54."},
+    {q:"A meal costs $30. A 20% tip is added. Total?",opts:["$34","$36","$38","$40"],ans:1,exp:"20% of $30 = $6. Total = $30 + $6 = $36."},
+    {q:"A cup costs $5 and drops 40%. New price?",opts:["$2","$3","$4","$2.50"],ans:1,exp:"40% of $5 = $2. New = $5 − $2 = $3."},
+  ],
+  2:[
+    {q:"A laptop costs $600. VAT of 12.5% is added. Final price?",opts:["$660","$675","$690","$700"],ans:1,exp:"12.5% of $600 = $75. Final = $675."},
+    {q:"Sales rose from $4,000 to $5,000. % increase?",opts:["20%","25%","30%","15%"],ans:1,exp:"(1000/4000)×100 = 25%."},
+    {q:"Salary drops from $3,200 to $2,560. % decrease?",opts:["15%","20%","25%","30%"],ans:1,exp:"(640/3200)×100 = 20%."},
+    {q:"Population 50,000 grew 8%. New population?",opts:["53,500","54,000","55,000","54,500"],ans:1,exp:"8% of 50,000 = 4,000. New = 54,000."},
+    {q:"Item costs $250. 16% discount. Sale price?",opts:["$200","$205","$210","$215"],ans:2,exp:"16% of $250 = $40. Sale = $250 − $40 = $210."},
+    {q:"Stock worth $80 rose 12.5%. New value?",opts:["$88","$90","$92","$95"],ans:1,exp:"12.5% of $80 = $10. New = $90."},
+    {q:"Temperature rose from 20°C to 23°C. % increase?",opts:["10%","12%","15%","20%"],ans:2,exp:"(3/20)×100 = 15%."},
+    {q:"House at $180,000 discounted 5%. New price?",opts:["$170,000","$171,000","$172,000","$173,000"],ans:1,exp:"5% of $180k = $9k. New = $171,000."},
+    {q:"School enrollment: 800 → 680. % decrease?",opts:["12%","15%","18%","20%"],ans:1,exp:"(120/800)×100 = 15%."},
+    {q:"Item was $75. 24% markup. New price?",opts:["$90","$93","$96","$99"],ans:1,exp:"24% of $75 = $18. New = $93."},
+  ],
+  3:[
+    {q:"20% increase then 20% decrease. Net change?",opts:["0%","−4%","4%","−2%"],ans:1,exp:"1.2 × 0.8 = 0.96 → −4% net."},
+    {q:"Price up 15%, then up 10%. Total % increase?",opts:["25%","26.5%","27%","28%"],ans:1,exp:"1.15 × 1.10 = 1.265 → 26.5%."},
+    {q:"40% markup then 30% discount. Net result?",opts:["−2%","0%","2%","−5%"],ans:0,exp:"1.4 × 0.7 = 0.98 → −2%."},
+    {q:"Up 60% then down 25%. Net % change?",opts:["+20%","+15%","+10%","+5%"],ans:0,exp:"1.6 × 0.75 = 1.20 → +20%."},
+    {q:"Price drops 10% then drops another 10%. Overall % decrease?",opts:["20%","19%","18%","21%"],ans:1,exp:"0.9 × 0.9 = 0.81 → 19%."},
+    {q:"Investment grew 30% yr1, fell 30% yr2. Net?",opts:["0%","−9%","−6%","−3%"],ans:1,exp:"1.3 × 0.7 = 0.91 → −9%."},
+    {q:"Salary up 25% then down 20%. Net change?",opts:["5%","0%","−5%","3%"],ans:1,exp:"1.25 × 0.80 = 1.00 → 0%."},
+    {q:"50% increase then 33.33% decrease. Net?",opts:["+5%","0%","−5%","−1%"],ans:1,exp:"1.5 × (2/3) = 1.0 → 0%."},
+    {q:"20% discount then extra 5% discount. Total?",opts:["24%","25%","26%","23%"],ans:0,exp:"0.80 × 0.95 = 0.76 → 24%."},
+    {q:"Price up 10%, up 10%, up 10%. Total % increase?",opts:["30%","31%","33.1%","32%"],ans:2,exp:"1.1³ = 1.331 → 33.1%."},
+  ],
+  4:[
+    {q:"30% up then 20% down. Final = original × k. Find k.",opts:["1.04","0.96","1.10","0.90"],ans:0,exp:"1.30 × 0.80 = 1.04."},
+    {q:"Cost $500 after 25% increase. Original price?",opts:["$375","$400","$420","$450"],ans:1,exp:"500 / 1.25 = $400."},
+    {q:"Price after 20% discount is $96. Original?",opts:["$110","$115","$120","$125"],ans:2,exp:"96 / 0.80 = $120."},
+    {q:"A income is 20% more than B. B is what % less than A?",opts:["16.67%","20%","18%","15%"],ans:0,exp:"(20/120)×100 ≈ 16.67%."},
+    {q:"A price is 25% less than B. B is what % more than A?",opts:["25%","33.33%","30%","20%"],ans:1,exp:"(25/75)×100 = 33.33%."},
+    {q:"Sold at $1,440 at 20% profit. Cost price?",opts:["$1,100","$1,150","$1,200","$1,250"],ans:2,exp:"1440 / 1.2 = $1,200."},
+    {q:"35% markup then 10% discount. Profit %?",opts:["21.5%","22%","23.5%","25%"],ans:0,exp:"1.35 × 0.9 = 1.215 → 21.5%."},
+    {q:"X is 40% of Y. Y is what % of X?",opts:["250%","200%","150%","175%"],ans:0,exp:"Y = X/0.4 = 2.5X → 250%."},
+    {q:"Revenue fell 40% then rose 50%. Net % change?",opts:["−10%","−5%","0%","10%"],ans:0,exp:"0.60 × 1.50 = 0.90 → −10%."},
+    {q:"Discounts of 10% and 20% successively. Total discount?",opts:["28%","30%","25%","26%"],ans:0,exp:"0.90 × 0.80 = 0.72 → 28%."},
+  ],
+  5:[
+    {q:"Price up x% then down x%. Final $192, original $200. Find x.",opts:["15%","20%","10%","25%"],ans:1,exp:"(1+0.2)(1−0.2)=0.96. 200×0.96=192. x=20%."},
+    {q:"Up 25% becomes Q, then down q% returns to original. Find q.",opts:["20%","25%","16.67%","22%"],ans:0,exp:"1.25×(1−q)=1 → q=0.20=20%."},
+    {q:"Population grows 5% p.a. Exceeds 1.1× original in how many years?",opts:["2","3","4","5"],ans:0,exp:"1.05²=1.1025 > 1.1 → 2 years."},
+    {q:"Three successive 10% discounts. Effective single discount?",opts:["27.1%","30%","25%","28.5%"],ans:0,exp:"0.9³=0.729 → 27.1% discount."},
+    {q:"Petrol up 25%. Consumption must drop by what % to maintain spend?",opts:["20%","25%","16.67%","22%"],ans:0,exp:"New qty = 1/1.25 = 0.8 of original → 20% reduction."},
+    {q:"40% markup, 10% discount, 5% discount. Profit %?",opts:["19.7%","20%","18.5%","21%"],ans:0,exp:"1.4×0.9×0.95=1.197 → ~19.7%."},
+    {q:"A is 20% more than B, B is 25% more than C. A is what % more than C?",opts:["45%","50%","48%","60%"],ans:1,exp:"A=1.2×1.25C=1.5C → 50% more."},
+    {q:"Price up 10% each year. After 3 years, price is what % of original?",opts:["130%","133.1%","131%","136%"],ans:1,exp:"1.1³=1.331 → 133.1%."},
+    {q:"15% loss on an item was $450. Find cost price.",opts:["$2,800","$3,000","$3,200","$2,500"],ans:1,exp:"450/0.15 = $3,000."},
+    {q:"Two items sold at $990 each — 10% profit and 10% loss. Net result?",opts:["No profit/loss","$20 loss","$18 loss","$22 loss"],ans:1,exp:"CP1=900,CP2=1100. Total CP=2000,SP=1980. Loss=$20."},
+  ]
+};
+
+const LEVEL_INFO = {
+  1:{name:"NOVICE",badge:"badge-l1",color:"#44ff44"},
+  2:{name:"APPRENTICE",badge:"badge-l2",color:"#44aaff"},
+  3:{name:"ADEPT",badge:"badge-l3",color:"#ffd700"},
+  4:{name:"EXPERT",badge:"badge-l4",color:"#ff66cc"},
+  5:{name:"MASTER",badge:"badge-l5",color:"#cc88ff"},
+};
+
+const ENEMIES = [
+  {name:"SLIME",color:"#44cc44",draw:()=>`<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="24" cy="30" rx="18" ry="14" fill="#33aa33"/>
+    <ellipse cx="24" cy="28" rx="16" ry="12" fill="#44cc44"/>
+    <ellipse cx="15" cy="24" rx="5" ry="8" fill="#44cc44"/>
+    <ellipse cx="33" cy="24" rx="5" ry="8" fill="#44cc44"/>
+    <circle cx="20" cy="28" r="3" fill="#222"/>
+    <circle cx="28" cy="28" r="3" fill="#222"/>
+    <circle cx="21" cy="27" r="1" fill="#fff"/>
+    <circle cx="29" cy="27" r="1" fill="#fff"/>
+    <path d="M20 33 Q24 36 28 33" stroke="#222" stroke-width="1.5" fill="none"/>
+  </svg>`},
+  {name:"GOBLIN",color:"#88cc44",draw:()=>`<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <rect x="16" y="20" width="16" height="16" fill="#448844" rx="2"/>
+    <ellipse cx="24" cy="16" rx="9" ry="10" fill="#55aa44"/>
+    <polygon points="15,8 13,2 18,7" fill="#55aa44"/>
+    <polygon points="33,8 35,2 30,7" fill="#55aa44"/>
+    <circle cx="20" cy="16" r="2.5" fill="#222"/>
+    <circle cx="28" cy="16" r="2.5" fill="#222"/>
+    <circle cx="21" cy="15" r="0.8" fill="#fff"/>
+    <circle cx="29" cy="15" r="0.8" fill="#fff"/>
+    <ellipse cx="24" cy="20" rx="3" ry="2" fill="#336633"/>
+    <rect x="12" y="24" width="4" height="10" fill="#448844" rx="1"/>
+    <rect x="32" y="24" width="4" height="10" fill="#448844" rx="1"/>
+    <rect x="16" y="36" width="6" height="6" fill="#224422" rx="1"/>
+    <rect x="26" y="36" width="6" height="6" fill="#224422" rx="1"/>
+    <rect x="30" y="20" width="12" height="3" fill="#885522" rx="1"/>
+    <rect x="40" y="14" width="3" height="14" fill="#aaaacc" rx="1"/>
+  </svg>`},
+  {name:"WIZARD",color:"#8844ff",draw:()=>`<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <rect x="16" y="22" width="16" height="18" fill="#442288" rx="2"/>
+    <ellipse cx="24" cy="18" rx="8" ry="9" fill="#6633aa"/>
+    <polygon points="24,0 16,16 32,16" fill="#442288"/>
+    <rect x="21" y="0" width="6" height="4" fill="#ffdd00" rx="1"/>
+    <circle cx="20" cy="18" r="2" fill="#222"/>
+    <circle cx="28" cy="18" r="2" fill="#222"/>
+    <circle cx="21" cy="17" r="0.7" fill="#fff"/>
+    <circle cx="29" cy="17" r="0.7" fill="#fff"/>
+    <path d="M20 22 Q24 25 28 22" stroke="#cc88ff" stroke-width="1.5" fill="none"/>
+    <rect x="12" y="26" width="4" height="10" fill="#442288" rx="1"/>
+    <rect x="32" y="26" width="4" height="10" fill="#442288" rx="1"/>
+    <rect x="14" y="36" width="5" height="6" fill="#2a1155" rx="1"/>
+    <rect x="29" y="36" width="5" height="6" fill="#2a1155" rx="1"/>
+    <circle cx="10" cy="24" r="4" fill="#cc88ff" opacity="0.7"/>
+    <circle cx="10" cy="24" r="2" fill="#ffaaff"/>
+  </svg>`},
+  {name:"DRAGON",color:"#ff6622",draw:()=>`<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="24" cy="28" rx="14" ry="12" fill="#cc4400"/>
+    <ellipse cx="24" cy="26" rx="12" ry="10" fill="#ee5511"/>
+    <polygon points="10,16 6,4 16,14" fill="#cc4400"/>
+    <polygon points="38,16 42,4 32,14" fill="#cc4400"/>
+    <ellipse cx="24" cy="18" rx="8" ry="8" fill="#ee5511"/>
+    <polygon points="20,10 24,2 28,10" fill="#cc4400"/>
+    <circle cx="20" cy="18" r="2.5" fill="#ffdd00"/>
+    <circle cx="28" cy="18" r="2.5" fill="#ffdd00"/>
+    <circle cx="20" cy="18" r="1.2" fill="#222"/>
+    <circle cx="28" cy="18" r="1.2" fill="#222"/>
+    <polygon points="22,22 24,26 26,22" fill="#ff8844"/>
+    <rect x="12" y="32" width="5" height="10" fill="#cc4400" rx="1"/>
+    <rect x="31" y="32" width="5" height="10" fill="#cc4400" rx="1"/>
+    <polygon points="24,40 18,48 30,48" fill="#aa3300"/>
+    <ellipse cx="38" cy="30" rx="6" ry="4" fill="#cc4400" transform="rotate(20,38,30)"/>
+  </svg>`},
+  {name:"LICH",color:"#aa44ff",draw:()=>`<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <rect x="16" y="22" width="16" height="20" fill="#1a0033" rx="1"/>
+    <ellipse cx="24" cy="17" rx="8" ry="9" fill="#220044"/>
+    <rect x="18" y="8" width="12" height="5" fill="#1a0033" rx="1"/>
+    <rect x="20" y="5" width="8" height="4" fill="#1a0033" rx="1"/>
+    <rect x="16" y="12" width="16" height="3" fill="#330055" rx="1"/>
+    <circle cx="20" cy="17" r="3" fill="#aa44ff"/>
+    <circle cx="28" cy="17" r="3" fill="#aa44ff"/>
+    <circle cx="20" cy="17" r="1.5" fill="#fff"/>
+    <circle cx="28" cy="17" r="1.5" fill="#fff"/>
+    <rect x="21" y="21" width="6" height="1.5" fill="#aa44ff" rx="1"/>
+    <rect x="12" y="25" width="4" height="12" fill="#1a0033" rx="1"/>
+    <rect x="32" y="25" width="4" height="12" fill="#1a0033" rx="1"/>
+    <rect x="13" y="38" width="5" height="6" fill="#110022" rx="1"/>
+    <rect x="30" y="38" width="5" height="6" fill="#110022" rx="1"/>
+    <circle cx="24" cy="15" r="6" fill="none" stroke="#aa44ff" stroke-width="1" stroke-dasharray="2,2"/>
+    <circle cx="8" cy="20" r="3" fill="#aa44ff" opacity="0.8"/>
+    <circle cx="40" cy="20" r="3" fill="#aa44ff" opacity="0.8"/>
+  </svg>`},
+];
+
+const LEVEL_ENEMY = {1:0,2:1,3:2,4:3,5:4};
+
+const MODE_START = {noob:1,veteran:2,hardcore:3};
+let state = {};
+let nextActionFn = null;
+
+function selectMode(mode){
+  state.mode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.className='mode-btn');
+  document.querySelector(`[data-mode="${mode}"]`).classList.add(`sel-${mode}`);
+  validateStart();
+}
+function validateStart(){
+  const n=document.getElementById('inp-name').value.trim();
+  const e=document.getElementById('inp-email').value.trim();
+  document.getElementById('start-btn').disabled = !(n&&e&&state.mode);
+}
+document.getElementById('inp-name').addEventListener('input',validateStart);
+document.getElementById('inp-email').addEventListener('input',validateStart);
+
+function startGame(){
+  const name=document.getElementById('inp-name').value.trim();
+  const email=document.getElementById('inp-email').value.trim();
+  const startLevel=MODE_START[state.mode];
+  state={
+    mode:state.mode, name, email,
+    currentLevel:startLevel, startLevel,
+    hp:3, maxHp:3,
+    totalScore:0, totalCorrect:0, totalAnswered:0,
+    levelStats:{}, streakInLevel:0, levelsPassed:0, hasPassed:false,
+    usedQuestions:{}, gameOver:false,
+  };
+  for(let i=1;i<=5;i++){state.usedQuestions[i]=[];state.levelStats[i]={correct:0,wrong:0,attempted:false};}
+  showScreen('screen-quiz');
+  setHpDisplay();
+  renderEnemy(startLevel);
+  loadQuestion();
+}
+
+function renderEnemy(level){
+  const eIdx=LEVEL_ENEMY[level]||0;
+  const e=ENEMIES[eIdx];
+  const sprite=document.getElementById('enemy-sprite');
+  sprite.innerHTML=e.draw();
+  sprite.className='enemy-sprite enemy-float';
+  document.getElementById('enemy-name-tag').textContent=e.name;
+}
+
+function setHpDisplay(){
+  for(let i=0;i<3;i++){
+    const h=document.getElementById(`heart-${i}`);
+    if(i<state.hp) h.classList.remove('lost');
+    else h.classList.add('lost');
+  }
+}
+
+function getLevelBadgeClass(l){return`badge-l${l}`;}
+
+function loadQuestion(){
+  state.answeredThisQuestion=false;
+  const level=state.currentLevel;
+  state.levelStats[level].attempted=true;
+  const info=LEVEL_INFO[level];
+
+  document.getElementById('level-indicator').textContent=`LV.${level} ${info.name}`;
+  document.getElementById('score-indicator').textContent=`SCORE: ${state.totalScore}`;
+  const badge=document.getElementById('level-badge');
+  badge.className=`level-info-badge ${info.badge}`;
+  badge.textContent=`L${level} ${info.name}`;
+  updateStreakPips();
+
+  const q=getRandomQuestion(level);
+  state.currentQuestion=q;
+
+  document.getElementById('q-label').textContent=`QUESTION ${state.totalAnswered+1} — LEVEL ${level}`;
+  document.getElementById('q-text').textContent=q.q;
+
+  const grid=document.getElementById('options-grid');
+  grid.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt-btn';
+    btn.textContent=opt;
+    btn.onclick=()=>answerQuestion(i);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('feedback-panel').className='feedback-panel';
+  document.getElementById('next-btn').style.display='none';
+
+  // Reset enemy sprite if alive
+  const sprite=document.getElementById('enemy-sprite');
+  if(sprite.style.opacity!=='0') sprite.className='enemy-sprite enemy-float';
+
+  setBattleMsg(`What will ${state.name} do?`);
+}
+
+function getRandomQuestion(level){
+  const pool=QUESTIONS[level];
+  const used=state.usedQuestions[level];
+  let avail=pool.map((_,i)=>i).filter(i=>!used.includes(i));
+  if(avail.length===0){state.usedQuestions[level]=[];avail=pool.map((_,i)=>i);}
+  const idx=avail[Math.floor(Math.random()*avail.length)];
+  state.usedQuestions[level].push(idx);
+  return{...pool[idx]};
+}
+
+function updateStreakPips(){
+  for(let i=0;i<3;i++){
+    document.getElementById(`sp${i}`).className='streak-pip'+(i<state.streakInLevel?' lit':'');
+  }
+}
+
+function setBattleMsg(text,showCursor=true){
+  document.getElementById('battle-msg-text').textContent=text;
+  document.getElementById('msg-cursor').style.display=showCursor?'inline-block':'none';
+}
+
+function answerQuestion(chosenIdx){
+  if(state.answeredThisQuestion||state.gameOver) return;
+  state.answeredThisQuestion=true;
+  state.totalAnswered++;
+
+  const q=state.currentQuestion;
+  const correct=chosenIdx===q.ans;
+  const buttons=document.querySelectorAll('.opt-btn');
+  buttons.forEach((btn,i)=>{
+    btn.disabled=true;
+    if(i===q.ans) btn.classList.add('correct');
+    else if(i===chosenIdx&&!correct) btn.classList.add('wrong');
+  });
+
+  if(correct){
+    state.totalCorrect++;
+    state.totalScore+=10+(state.currentLevel*5);
+    state.streakInLevel++;
+    state.levelStats[state.currentLevel].correct++;
+    updateStreakPips();
+    playAttackSequence(q);
+  } else {
+    state.streakInLevel=0;
+    state.levelStats[state.currentLevel].wrong++;
+    updateStreakPips();
+    playEnemyAttackSequence(q);
+  }
+}
+
+function playAttackSequence(q){
+  const hero=document.getElementById('hero-sprite');
+  const enemySprite=document.getElementById('enemy-sprite');
+
+  setBattleMsg(`${state.name} attacks!`,false);
+
+  // Hero attacks
+  hero.className='hero-sprite hero-attacking';
+  setTimeout(()=>{
+    showSlash(true);
+    showDmgNumber(10+(state.currentLevel*5),true);
+    enemySprite.className='enemy-sprite enemy-hitting';
+    setTimeout(()=>{
+      hero.className='hero-sprite hero-idle';
+      enemySprite.className='enemy-sprite enemy-dying';
+      setBattleMsg(`Enemy defeated! +${10+(state.currentLevel*5)} pts`,false);
+
+      // Show feedback
+      setTimeout(()=>{
+        const fb=document.getElementById('feedback-panel');
+        fb.className='feedback-panel show ok';
+        document.getElementById('fb-title').textContent='✓ CORRECT!';
+        document.getElementById('fb-detail').textContent=q.exp;
+
+        const nextBtn=document.getElementById('next-btn');
+        nextBtn.style.display='block';
+        if(state.streakInLevel>=3){
+          nextBtn.textContent='▶ LEVEL CLEAR!';
+          nextActionFn=()=>levelComplete();
+        } else {
+          nextBtn.textContent='▶ NEXT ENEMY';
+          nextActionFn=()=>{
+            // Respawn enemy
+            enemySprite.style.opacity='1';
+            enemySprite.className='enemy-sprite enemy-entering';
+            setTimeout(()=>{ enemySprite.className='enemy-sprite enemy-float'; },400);
+            loadQuestion();
+          };
+        }
+      },600);
+    },300);
+  },300);
+}
+
+function playEnemyAttackSequence(q){
+  const hero=document.getElementById('hero-sprite');
+  const enemySprite=document.getElementById('enemy-sprite');
+
+  setBattleMsg(`${ENEMIES[LEVEL_ENEMY[state.currentLevel]||0].name} attacks!`,false);
+  enemySprite.className='enemy-sprite enemy-attacking';
+
+  setTimeout(()=>{
+    showSlash(false);
+    showDmgNumber(-10,false);
+    hero.className='hero-sprite hero-hurting';
+    state.hp=Math.max(0,state.hp-1);
+    setHpDisplay();
+    shakeHeart(state.hp);
+
+    setTimeout(()=>{
+      enemySprite.className='enemy-sprite enemy-float';
+      hero.className='hero-sprite hero-idle';
+
+      if(state.hp<=0){
+        setBattleMsg(`${state.name} has fallen...`,false);
+        setTimeout(()=>triggerGameOver(),1200);
+        return;
+      }
+
+      setBattleMsg(`HP remaining: ${state.hp}`,false);
+      const fb=document.getElementById('feedback-panel');
+      fb.className='feedback-panel show bad';
+      document.getElementById('fb-title').textContent='✗ WRONG!';
+      document.getElementById('fb-detail').textContent=q.exp;
+
+      const nextBtn=document.getElementById('next-btn');
+      nextBtn.style.display='block';
+      nextBtn.textContent='▶ TRY AGAIN';
+      nextActionFn=()=>{
+        loadQuestion();
+      };
+    },400);
+  },350);
+}
+
+function shakeHeart(remaining){
+  const idx=remaining; // the heart that just got lost
+  if(idx>=0 && idx<3){
+    const h=document.getElementById(`heart-${idx}`);
+    h.classList.add('shake-heart');
+    setTimeout(()=>h.classList.remove('shake-heart'),400);
+  }
+}
+
+function showSlash(playerAttacking){
+  const stage=document.getElementById('battle-stage');
+  const fx=document.getElementById('slash-fx');
+  const stageW=stage.offsetWidth;
+  const stageH=stage.offsetHeight;
+  fx.className='slash-fx';
+  fx.style.color=playerAttacking?'#44ffff':'#ff4444';
+  fx.textContent=playerAttacking?'SLASH!':'HIT!';
+  fx.style.left=playerAttacking?(stageW*0.55)+'px':(stageW*0.15)+'px';
+  fx.style.top=(stageH*0.25)+'px';
+  void fx.offsetWidth;
+  fx.className='slash-fx show';
+  setTimeout(()=>{ fx.className='slash-fx'; },600);
+}
+
+function showDmgNumber(val,atEnemy){
+  const stage=document.getElementById('battle-stage');
+  const el=document.getElementById('dmg-float');
+  const stageW=stage.offsetWidth;
+  const stageH=stage.offsetHeight;
+  el.style.display='block';
+  el.style.left=atEnemy?(stageW*0.65)+'px':(stageW*0.05)+'px';
+  el.style.top=(stageH*0.3)+'px';
+  el.style.color=val>0?'#44ffff':'#ff4444';
+  el.textContent=val>0?`+${val}`:`${val}`;
+  el.style.animation='none';
+  void el.offsetWidth;
+  el.style.animation='floatUp 0.9s ease forwards';
+  setTimeout(()=>{ el.style.display='none'; },900);
+}
+
+function nextAction(){
+  if(nextActionFn) nextActionFn();
+}
+
+function levelComplete(){
+  state.levelsPassed++;
+  const fromLevel=state.currentLevel;
+  const toLevel=state.currentLevel+1;
+  if(state.levelsPassed>=3) state.hasPassed=true;
+
+  const icons=['🌱','⚔️','🔥','💎','👑'];
+  document.getElementById('lu-icon').textContent=icons[fromLevel-1];
+
+  if(toLevel>5){
+    document.getElementById('lu-big').textContent='QUEST CLEAR!';
+    document.getElementById('lu-sub').textContent='All 5 levels conquered!';
+    document.getElementById('lu-continue-btn').style.display='none';
+    document.getElementById('lu-end-btn').style.display='block';
+    document.getElementById('lu-end-btn').textContent='▶ SEE RESULTS';
+  } else {
+    document.getElementById('lu-big').textContent=`LEVEL ${fromLevel} CLEAR!`;
+    document.getElementById('lu-sub').textContent=`Entering Level ${toLevel}: ${LEVEL_INFO[toLevel].name}`;
+    document.getElementById('lu-continue-btn').style.display='block';
+    document.getElementById('lu-continue-btn').textContent=`▶ FIGHT LEVEL ${toLevel}`;
+    state.currentLevel=toLevel;
+    state.streakInLevel=0;
+  }
+
+  const pa=document.getElementById('pass-alert');
+  pa.style.display=state.hasPassed?'block':'none';
+  document.getElementById('lu-end-btn').style.display=(state.hasPassed&&toLevel<=5)?'block':'none';
+
+  if(toLevel>5){
+    document.getElementById('lu-end-btn').style.display='block';
+    document.getElementById('lu-end-btn').textContent='▶ SEE RESULTS';
+  }
+
+  showScreen('screen-levelup');
+}
+
+function continueLevels(){
+  showScreen('screen-quiz');
+  renderEnemy(state.currentLevel);
+  loadQuestion();
+}
+
+function triggerGameOver(){
+  document.getElementById('go-stats').innerHTML=
+    `SCORE: ${state.totalScore}<br>CORRECT: ${state.totalCorrect}/${state.totalAnswered}<br>LEVELS CLEARED: ${state.levelsPassed}`;
+  showScreen('screen-gameover');
+}
+
+function showResults(){
+  const passed = state.levelsPassed >= 3;
+  const modeLabels = {noob:'🌱 NOOB MODE', veteran:'⚔️ VETERAN MODE', hardcore:'💀 HARDCORE MODE'};
+  const modeClasses = {noob:'id-mode-noob', veteran:'id-mode-veteran', hardcore:'id-mode-hardcore'};
+
+  // Crown banner
+  document.getElementById('res-crown-banner').textContent = passed ? '✦ QUEST COMPLETE ✦' : '✦ JOURNEY ENDS ✦';
+
+  // Identity card
+  document.getElementById('id-name').textContent = state.name.toUpperCase();
+  const modeBadge = document.getElementById('id-mode-badge');
+  modeBadge.textContent = modeLabels[state.mode] || state.mode.toUpperCase();
+  modeBadge.className = 'id-mode-badge ' + (modeClasses[state.mode] || '');
+  document.getElementById('id-levels-cleared').textContent = `${state.levelsPassed} LEVEL${state.levelsPassed!==1?'S':''} CLEARED`;
+  document.getElementById('id-score').textContent = state.totalScore;
+  document.getElementById('id-correct').textContent = `${state.totalCorrect}/${state.totalAnswered}`;
+  document.getElementById('id-hp').textContent = state.hp;
+
+  // Submission stamp — only show if passed
+  const stamp = document.getElementById('submission-stamp');
+  stamp.style.display = passed ? 'block' : 'none';
+
+  // Ceremony scene — if failed, hero looks dejected (no scroll)
+  const certScroll = document.getElementById('cert-scroll');
+  certScroll.style.display = passed ? 'block' : 'none';
+
+  // Level breakdown
+  const lColors=['#44ff44','#44aaff','#ffd700','#ff66cc','#cc88ff'];
+  const lNames=['NOVICE','APPRENTICE','ADEPT','EXPERT','MASTER'];
+  const bd = document.getElementById('res-breakdown-rows');
+  bd.innerHTML = '';
+  for(let l=1;l<=5;l++){
+    const s = state.levelStats[l];
+    if(!s.attempted) continue;
+    const tot = s.correct + s.wrong;
+    const pct = tot > 0 ? Math.round(s.correct/tot*100) : 0;
+    const cleared = s.correct >= 3;
+    const div = document.createElement('div');
+    div.className = 'res-level-row';
+    div.innerHTML = `<div style="flex:1">
+      <div class="rln" style="color:${lColors[l-1]}">LV.${l} ${lNames[l-1]}</div>
+      <div class="res-bar-wrap"><div class="res-bar-fill" style="width:0%;background:${lColors[l-1]}" data-pct="${pct}"></div></div>
+    </div>
+    <div class="rls ${cleared?'ok':'bad'}" style="margin-left:12px">${cleared?'✓ CLEAR':'✗ FAIL'}<br>${s.correct}/${tot}</div>`;
+    bd.appendChild(div);
+  }
+
+  showScreen('screen-results');
+
+  // Animate progress bars after a tick
+  setTimeout(()=>{
+    document.querySelectorAll('.res-bar-fill').forEach(el=>{
+      el.style.width = el.dataset.pct + '%';
+    });
+  }, 100);
+
+  // Spawn sparkles in ceremony stage
+  setTimeout(()=>{
+    if(passed) spawnSparkles();
+  }, 800);
+
+  // Launch confetti if passed
+  if(passed) setTimeout(()=>launchConfetti(), 400);
+}
+
+function spawnSparkles(){
+  const stage = document.getElementById('ceremony-stage');
+  const positions = [
+    {left:'35%',top:'15%',delay:0},
+    {left:'55%',top:'10%',delay:200},
+    {left:'40%',top:'30%',delay:400},
+    {left:'60%',top:'25%',delay:100},
+    {left:'28%',top:'20%',delay:300},
+    {left:'70%',top:'15%',delay:500},
+  ];
+  positions.forEach(p=>{
+    setTimeout(()=>{
+      const sp = document.createElement('div');
+      sp.className='sparkle';
+      sp.style.left=p.left; sp.style.top=p.top;
+      sp.textContent='✦';
+      sp.style.color='#'+['ffdd00','44ffff','ff88ff','88ff88'][Math.floor(Math.random()*4)];
+      stage.appendChild(sp);
+      setTimeout(()=>sp.remove(), 1100);
+    }, p.delay);
+  });
+  // Re-fire sparkles a couple more times
+  setTimeout(()=>spawnSparkles(), 1200);
+}
+
+function launchConfetti(){
+  const canvas = document.getElementById('confetti-canvas');
+  if(!canvas) return;
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const pieces = [];
+  const colors = ['#ffd700','#44ff44','#44aaff','#ff66cc','#ff4444','#ffffff','#ffaa00'];
+  for(let i=0;i<120;i++){
+    pieces.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height - canvas.height,
+      w: 6+Math.random()*8, h: 4+Math.random()*6,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      rot: Math.random()*360,
+      vx: (Math.random()-0.5)*3,
+      vy: 2+Math.random()*4,
+      vr: (Math.random()-0.5)*8,
+      life: 1,
+    });
+  }
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let alive=false;
+    pieces.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      if(p.y<canvas.height+20){ alive=true; }
+      if(p.y>canvas.height+20) return;
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.rot*Math.PI/180);
+      ctx.globalAlpha=Math.max(0,1-(p.y/(canvas.height*0.9)));
+      ctx.fillStyle=p.color;
+      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.restore();
+    });
+    frame++;
+    if(alive && frame<300) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+}
+
+function resetGame(){
+  state={};
+  document.getElementById('inp-name').value='';
+  document.getElementById('inp-email').value='';
+  document.querySelectorAll('.mode-btn').forEach(b=>b.className='mode-btn');
+  document.getElementById('start-btn').disabled=true;
+  document.getElementById('progress-track')&&(document.getElementById('progress-track').innerHTML='');
+  showScreen('screen-landing');
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const next=document.getElementById(id);
+  next.classList.add('active');
+  window.scrollTo(0,0);
+  next.scrollTop=0;
+}
+</script>
+</body>
+</html>
